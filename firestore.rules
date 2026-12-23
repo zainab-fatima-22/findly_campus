@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.token.email; }
+    function admin() { return me() == 'admin@cust.pk'; }
+    match /items/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.owner == me()
+        && request.resource.data.status == 'available' && request.resource.data.claimedBy == '';
+      allow delete: if request.auth != null && (resource.data.owner == me() || admin());
+      allow update: if request.auth != null && (
+        ((resource.data.owner == me() || admin()) && request.resource.data.owner == resource.data.owner)
+        || (resource.data.status == 'available' && resource.data.lost == false
+          && request.resource.data.status == 'claimed' && request.resource.data.claimedBy == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'claimedBy'])));
+    }
+    match /claims/{id} {
+      allow read, delete: if request.auth != null
+        && (resource.data.claimer == me() || resource.data.owner == me() || admin());
+      allow create, update: if request.auth != null && request.resource.data.claimer == me()
+        && get(/databases/$(db)/documents/items/$(id)).data.status == 'available'
+        && get(/databases/$(db)/documents/items/$(id)).data.owner == request.resource.data.owner;
+    }
+  }
+}
