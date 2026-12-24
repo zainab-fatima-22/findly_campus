@@ -1,7 +1,9 @@
 # Findly Campus
+
 Lost and found app for university students (Flutter + Firebase).
 
 ## Run
+
     flutter create . --platforms=android
     flutter pub get
     flutter run
@@ -11,6 +13,7 @@ Without Firebase it runs in offline demo mode (data resets on restart):
 demo@cust.pk or admin@cust.pk, password 123456.
 
 ## Connect Firebase
+
 1. Create a project at console.firebase.google.com and add an Android app
    (package name: com.example.findly_campus).
 2. Authentication > Sign-in method: enable Email/Password.
@@ -21,3 +24,5 @@ demo@cust.pk or admin@cust.pk, password 123456.
 Photos are stored compressed inside Firestore, so Cloud Storage is not needed.
 
 Developed by Sana Fatima
+
+today i am here
