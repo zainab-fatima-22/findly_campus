@@ -165,7 +165,7 @@ class _ReportState extends State<ReportForm> {
         label('What is it?'),
         field(name, 'Item name', icon: Icons.label_outline_rounded, hint: lost ? 'e.g. Black AirPods case' : 'e.g. Student ID card'),
         label('Category'),
-        chips(categories, category, (v) => setState(() => category = v), icons: categoryIcons),
+        chips(categories, category, (v) => setState(() => category = v), icons: categoryIcons, customCategoryIcons: true),
         label(lost ? 'Where did you lose it?' : 'Where did you find it?'),
         chips(locations, location, (v) => setState(() => location = v)),
         const SizedBox(height: 14),

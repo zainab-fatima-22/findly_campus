@@ -77,27 +77,49 @@ class _ShellState extends State<Shell> {
     return [
       // Hero header
       FadeIn(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-          decoration: BoxDecoration(gradient: pineGradient, borderRadius: BorderRadius.circular(28), boxShadow: softShadow),
-          child: Stack(children: [
-            Positioned(right: -30, top: -40, child: Container(width: 140, height: 140, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05)))),
-            Positioned(right: 40, bottom: 60, child: Container(width: 60, height: 60, decoration: BoxDecoration(shape: BoxShape.circle, color: ochre.withValues(alpha: .12)))),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$greeting,', style: type(15, 500, onPine.withValues(alpha: .8))),
-              Text('${store.userName.split(' ').first} 👋', style: heading(28, onPine)),
-              const SizedBox(height: 4),
-              Text('Here\'s what\'s happening on campus today.', style: type(14, 400, onPine.withValues(alpha: .75))),
-              const SizedBox(height: 18),
-              Row(children: [
-                stat('$lost', 'Still lost', Icons.search_rounded),
-                const SizedBox(width: 10),
-                stat('$found', 'Found items', Icons.inventory_2_outlined),
-                const SizedBox(width: 10),
-                stat('$returned', 'Reunited', Icons.favorite_border_rounded),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: pineGradient,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: softShadow,
+              image: const DecorationImage(
+                image: AssetImage('assets/images/hero_banner.png'),
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+              ),
+            ),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    const Color(0xFF15362A).withValues(alpha: .72),
+                    const Color(0xFF15362A).withValues(alpha: .28),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.55, 1.0],
+                ),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('$greeting,', style: type(15, 500, onPine.withValues(alpha: .88))),
+                Text('${store.userName.split(' ').first} 👋', style: heading(28, onPine)),
+                const SizedBox(height: 4),
+                Text('Here\'s what\'s happening on campus today.', style: type(14, 400, onPine.withValues(alpha: .85))),
+                const SizedBox(height: 18),
+                Row(children: [
+                  stat('$lost', 'Still lost', Icons.search_rounded),
+                  const SizedBox(width: 10),
+                  stat('$found', 'Found items', Icons.inventory_2_outlined),
+                  const SizedBox(width: 10),
+                  stat('$returned', 'Reunited', Icons.favorite_border_rounded),
+                ]),
               ]),
-            ]),
-          ]),
+            ),
+          ),
         ),
       ),
       // Quick actions
@@ -105,9 +127,9 @@ class _ShellState extends State<Shell> {
       FadeIn(
         index: 1,
         child: Row(children: [
-          Expanded(child: quick('I lost something', Icons.sentiment_dissatisfied_outlined, brick, () => openReport(lost: true))),
+          Expanded(child: quick('I lost something', true, brick, () => openReport(lost: true))),
           const SizedBox(width: 12),
-          Expanded(child: quick('I found something', Icons.volunteer_activism_outlined, pine, () => openReport(lost: false))),
+          Expanded(child: quick('I found something', false, pine, () => openReport(lost: false))),
         ]),
       ),
       if (matches.isNotEmpty) ...[
@@ -137,7 +159,7 @@ class _ShellState extends State<Shell> {
                           color: (categoryTints[c] ?? pine).withValues(alpha: store.dark ? .25 : .12),
                           borderRadius: BorderRadius.circular(20)),
                       child: Stack(children: [
-                        Center(child: Icon(categoryIcons[c], color: categoryTints[c], size: 28)),
+                        Center(child: categoryGlyph(c, size: store.customIcons ? 40 : 28, color: categoryTints[c])),
                         if (counts[c]! > 0)
                           Positioned(right: 4, top: 4, child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -182,16 +204,16 @@ class _ShellState extends State<Shell> {
     ];
   }
 
-  Widget quick(String text, IconData icon, Color color, VoidCallback onTap) => Pressable(
+  Widget quick(String text, bool lost, Color color, VoidCallback onTap) => Pressable(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(22), boxShadow: softShadow, border: store.dark ? Border.all(color: line) : null),
           child: Row(children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(store.customIcons ? 7 : 10),
               decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
-              child: Icon(icon, color: color, size: 22),
+              child: actionGlyph(lost, size: store.customIcons ? 30 : 22, color: color),
             ),
             const SizedBox(width: 10),
             Expanded(child: Text(text, style: type(14, 650))),
@@ -257,7 +279,7 @@ class _ShellState extends State<Shell> {
         ),
       ]),
       const SizedBox(height: 14),
-      chips(['All', ...categories], category, (v) => setState(() => category = v), icons: categoryIcons, scroll: true),
+      chips(['All', ...categories], category, (v) => setState(() => category = v), icons: categoryIcons, customCategoryIcons: true, scroll: true),
       const SizedBox(height: 12),
       Panel(
         onTap: () => open(context, const PhotoSearchScreen()),
@@ -501,6 +523,10 @@ class _ShellState extends State<Shell> {
           tile(Icons.map_outlined, 'Campus map', sub: 'Browse items by location', onTap: () => open(context, const LocationsScreen())),
           tile(store.dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined, 'Dark mode',
               trailing: Switch(value: store.dark, onChanged: (_) => store.toggleDark()), onTap: store.toggleDark),
+          tile(Icons.palette_outlined, 'Custom icons',
+              sub: store.customIcons ? 'Illustrated Findly icons' : 'Classic Material icons',
+              trailing: Switch(value: store.customIcons, onChanged: store.toggleCustomIcons),
+              onTap: () => store.toggleCustomIcons(!store.customIcons)),
           tile(Icons.manage_accounts_outlined, 'Account settings', onTap: () => open(context, const SettingsScreen())),
           if (store.admin) tile(Icons.admin_panel_settings_outlined, 'Admin dashboard', sub: 'Stats, flagged posts, moderation', color: brick, onTap: () => open(context, const AdminScreen())),
           tile(Icons.help_outline_rounded, 'How it works', onTap: () => open(context, const HelpScreen())),
@@ -534,7 +560,16 @@ class _ShellState extends State<Shell> {
           child: ListenableBuilder(
             listenable: store,
             builder: (_, __) => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
+              duration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: SlideTransition(
+                  position: Tween<Offset>(begin: const Offset(0, 0.025), end: Offset.zero).animate(anim),
+                  child: child,
+                ),
+              ),
               child: ListView(
                 key: ValueKey(tab),
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),

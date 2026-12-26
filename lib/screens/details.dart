@@ -10,12 +10,12 @@ class DetailsScreen extends StatelessWidget {
   final Item initial;
   final String? hero;
 
-  Widget info(IconData icon, String label, String value) => Expanded(
+  Widget info(Widget iconWidget, String label, String value) => Expanded(
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, size: 20, color: pine),
+            iconWidget,
             const SizedBox(height: 8),
             Text(label, style: type(12, 600, muted)),
             Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: type(14.5, 650)),
@@ -111,51 +111,73 @@ class DetailsScreen extends StatelessWidget {
                 ],
                 flexibleSpace: FlexibleSpaceBar(
                   stretchModes: const [StretchMode.zoomBackground],
-                  background: GestureDetector(
-                    onTap: item.photo == null
-                        ? null
-                        : () => showDialog<void>(
-                              context: context,
-                              builder: (c) => Dialog.fullscreen(
-                                backgroundColor: Colors.black,
-                                child: Stack(children: [
-                                  Center(child: InteractiveViewer(child: Image.memory(item.photo!, fit: BoxFit.contain))),
-                                  Positioned(
-                                    top: 16,
-                                    right: 16,
-                                    child: SafeArea(
-                                      child: IconButton.filledTonal(
-                                        onPressed: () => Navigator.pop(c),
-                                        icon: const Icon(Icons.close_rounded),
+                  background: Stack(fit: StackFit.expand, children: [
+                    GestureDetector(
+                      onTap: item.photo == null
+                          ? null
+                          : () => showDialog<void>(
+                                context: context,
+                                builder: (c) => Dialog.fullscreen(
+                                  backgroundColor: Colors.black,
+                                  child: Stack(children: [
+                                    Center(child: InteractiveViewer(child: Image.memory(item.photo!, fit: BoxFit.contain))),
+                                    Positioned(
+                                      top: 16,
+                                      right: 16,
+                                      child: SafeArea(
+                                        child: IconButton.filledTonal(
+                                          onPressed: () => Navigator.pop(c),
+                                          icon: const Icon(Icons.close_rounded),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ]),
+                                  ]),
+                                ),
                               ),
-                            ),
-                    child: Hero(
-                      tag: hero ?? 'item-${item.id}',
-                      child: item.photo != null
-                          ? Image.memory(item.photo!, fit: BoxFit.cover)
-                          : Container(
-                              decoration: BoxDecoration(
-                                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
-                                (categoryTints[item.category] ?? pine).withValues(alpha: .28),
-                                (categoryTints[item.category] ?? pine).withValues(alpha: .08),
-                              ])),
-                              child: Icon(categoryIcons[item.category], size: 110, color: categoryTints[item.category]),
-                            ),
+                      child: Hero(
+                        tag: hero ?? 'item-${item.id}',
+                        child: item.photo != null
+                            ? Image.memory(item.photo!, fit: BoxFit.cover)
+                            : Container(
+                                decoration: BoxDecoration(
+                                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
+                                  (categoryTints[item.category] ?? pine).withValues(alpha: .28),
+                                  (categoryTints[item.category] ?? pine).withValues(alpha: .08),
+                                ])),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 24, bottom: 28),
+                                  child: Center(
+                                    child: categoryGlyph(
+                                      item.category,
+                                      size: store.customIcons ? 136 : 110,
+                                      color: categoryTints[item.category],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: -1,
+                      child: Container(
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: paper,
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                        ),
+                      ),
+                    ),
+                  ]),
                 ),
               ),
               SliverToBoxAdapter(
                 child: Container(
-                  transform: Matrix4.translationValues(0, -24, 0),
-                  decoration: BoxDecoration(color: paper, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
-                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 40),
+                  color: paper,
+                  padding: const EdgeInsets.fromLTRB(22, 6, 22, 40),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Wrap(spacing: 6, runSpacing: 6, children: [
+                    Wrap(spacing: 8, runSpacing: 8, children: [
                       tag(item),
                       statusPill(item),
                       if (item.urgent && item.status == Status.available) pill('Urgent', brick.withValues(alpha: .12), brick, icon: Icons.bolt_rounded),
@@ -187,17 +209,21 @@ class DetailsScreen extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 18),
-                    Row(children: [
-                      info(categoryIcons[item.category]!, 'Category', item.category),
-                      const SizedBox(width: 10),
-                      info(Icons.place_outlined, 'Location', item.location),
-                    ]),
+                    IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        info(categoryGlyph(item.category, size: store.customIcons ? 24 : 20, color: pine), 'Category', item.category),
+                        const SizedBox(width: 10),
+                        info(Icon(Icons.place_outlined, size: 20, color: pine), 'Location', item.location),
+                      ]),
+                    ),
                     const SizedBox(height: 10),
-                    Row(children: [
-                      info(Icons.my_location_rounded, 'Exact spot', item.place),
-                      const SizedBox(width: 10),
-                      info(Icons.event_outlined, item.lost ? 'Date lost' : 'Date found', item.day),
-                    ]),
+                    IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        info(Icon(Icons.my_location_rounded, size: 20, color: pine), 'Exact spot', item.place),
+                        const SizedBox(width: 10),
+                        info(Icon(Icons.event_outlined, size: 20, color: pine), item.lost ? 'Date lost' : 'Date found', item.day),
+                      ]),
+                    ),
                     const SizedBox(height: 20),
                     Text('Description', style: heading(17)),
                     const SizedBox(height: 6),

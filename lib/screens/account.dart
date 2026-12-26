@@ -66,6 +66,13 @@ class _SettingsState extends State<SettingsScreen> {
               listenable: store,
               builder: (_, __) => Column(children: [
                 SwitchListTile(value: store.dark, onChanged: (_) => store.toggleDark(), title: Text('Dark mode', style: type(15, 600)), secondary: Icon(Icons.dark_mode_outlined, color: pine)),
+                SwitchListTile(
+                  value: store.customIcons,
+                  onChanged: store.toggleCustomIcons,
+                  title: Text('Custom illustrated icons', style: type(15, 600)),
+                  subtitle: Text(store.customIcons ? 'Using custom Findly icon pack' : 'Using classic Material icons', style: type(12.5, 400, muted)),
+                  secondary: Icon(Icons.palette_outlined, color: pine),
+                ),
                 SwitchListTile(value: store.claimAlerts, onChanged: store.toggleClaimAlerts, title: Text('Claim notifications', style: type(15, 600)), secondary: Icon(Icons.notifications_outlined, color: pine)),
                 SwitchListTile(value: store.matchAlerts, onChanged: store.toggleMatchAlerts, title: Text('Smart match alerts', style: type(15, 600)), secondary: Icon(Icons.auto_awesome_outlined, color: pine)),
               ]),
@@ -160,7 +167,7 @@ class _AdminState extends State<AdminScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Row(children: [
-                        Icon(categoryIcons[e.key], size: 18, color: categoryTints[e.key]),
+                        categoryGlyph(e.key, size: store.customIcons ? 24 : 18, color: categoryTints[e.key]),
                         const SizedBox(width: 8),
                         SizedBox(width: 86, child: Text(e.key, style: type(13.5, 600))),
                         Expanded(

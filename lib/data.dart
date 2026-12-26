@@ -87,7 +87,7 @@ class Award {
 }
 
 class Store extends ChangeNotifier {
-  bool cloud = false, dark = false, claimAlerts = true, matchAlerts = true;
+  bool cloud = false, dark = false, customIcons = true, claimAlerts = true, matchAlerts = true;
   String email = '', userName = '';
   List<Item> items = _seed();
   final _users = <String, (String, String)>{
@@ -148,6 +148,14 @@ class Store extends ChangeNotifier {
   void toggleDark() {
     dark = !dark;
     notifyListeners();
+  }
+
+  void toggleCustomIcons(bool v) {
+    customIcons = v;
+    notifyListeners();
+    if (cloud && email.isNotEmpty) {
+      _db.collection('users').doc(email).set({'customIcons': v}, SetOptions(merge: true));
+    }
   }
 
   void toggleClaimAlerts(bool v) {
@@ -334,6 +342,7 @@ class Store extends ChangeNotifier {
         ..addAll(List<String>.from(d?['bookmarks'] ?? const []));
       if (d?['claimAlerts'] is bool) claimAlerts = d!['claimAlerts'] as bool;
       if (d?['matchAlerts'] is bool) matchAlerts = d!['matchAlerts'] as bool;
+      if (d?['customIcons'] is bool) customIcons = d!['customIcons'] as bool;
       notifyListeners();
     }, onError: (_) {});
   }

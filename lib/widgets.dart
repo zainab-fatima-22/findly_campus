@@ -5,6 +5,26 @@ import 'screens/details.dart';
 
 Widget art(String name, [double height = 200]) => Image.asset('assets/images/$name.png', height: height, fit: BoxFit.contain);
 
+Widget categoryGlyph(String category, {double size = 28, Color? color}) {
+  final asset = categoryAssetIcons[category];
+  return AnimatedSwitcher(
+    duration: const Duration(milliseconds: 240),
+    switchInCurve: Curves.easeOutCubic,
+    child: store.customIcons && asset != null
+        ? Image.asset('assets/icons/$asset.png', key: ValueKey('custom-$category-$size'), width: size, height: size, fit: BoxFit.contain)
+        : Icon(categoryIcons[category] ?? Icons.inventory_2_outlined, key: ValueKey('mat-$category-$size'), size: size, color: color ?? pine),
+  );
+}
+
+Widget actionGlyph(bool lost, {double size = 28, Color? color}) => AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      child: store.customIcons
+          ? Image.asset('assets/icons/${lost ? 'action_lost' : 'action_found'}.png', key: ValueKey('act-c-$lost'), width: size, height: size, fit: BoxFit.contain)
+          : Icon(lost ? Icons.sentiment_dissatisfied_outlined : Icons.volunteer_activism_outlined,
+              key: ValueKey('act-m-$lost'), size: size * .85, color: color ?? (lost ? brick : pine)),
+    );
+
 Future<T?> open<T>(BuildContext context, Widget page) => Navigator.push<T>(context, MaterialPageRoute(builder: (_) => page));
 
 void toast(BuildContext context, String text, {IconData icon = Icons.check_circle_rounded}) {
@@ -45,11 +65,14 @@ Widget field(TextEditingController c, String label,
       ),
     );
 
-Widget chips(List<String> options, String selected, ValueChanged<String> pick, {Map<String, IconData>? icons, bool scroll = false}) {
+Widget chips(List<String> options, String selected, ValueChanged<String> pick,
+    {Map<String, IconData>? icons, bool customCategoryIcons = false, bool scroll = false}) {
   final list = [
     for (final o in options)
       ChoiceChip(
-        avatar: icons?[o] == null ? null : Icon(icons![o], size: 17, color: o == selected ? (store.dark ? pineDeep : onPine) : muted),
+        avatar: customCategoryIcons && store.customIcons && categoryAssetIcons.containsKey(o)
+            ? Image.asset('assets/icons/${categoryAssetIcons[o]}.png', width: 20, height: 20, fit: BoxFit.contain)
+            : (icons?[o] == null ? null : Icon(icons![o], size: 17, color: o == selected ? (store.dark ? pineDeep : onPine) : muted)),
         label: Text(o),
         labelStyle: type(14, 600, o == selected ? (store.dark ? pineDeep : onPine) : ink),
         selected: o == selected,
@@ -145,7 +168,13 @@ Widget thumb(Item i, double size, {double radius = 16}) {
                   begin: Alignment.topLeft, end: Alignment.bottomRight,
                   colors: [tint.withValues(alpha: store.dark ? .35 : .18), tint.withValues(alpha: store.dark ? .18 : .08)]),
             ),
-            child: Icon(categoryIcons[i.category] ?? Icons.inventory_2_outlined, color: store.dark ? tint.withValues(alpha: .95) : tint, size: size * .42),
+            child: Center(
+              child: categoryGlyph(
+                i.category,
+                size: store.customIcons ? size * .62 : size * .42,
+                color: store.dark ? tint.withValues(alpha: .95) : tint,
+              ),
+            ),
           ),
   );
 }
@@ -216,8 +245,8 @@ class FadeIn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: Duration(milliseconds: 420 + (index.clamp(0, 8) * 70)),
-        curve: Curves.easeOutCubic,
+        duration: Duration(milliseconds: 380 + (index.clamp(0, 6) * 55)),
+        curve: Curves.easeOutQuart,
         builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * offset), child: c)),
         child: child,
       );
@@ -240,7 +269,7 @@ class _PressableState extends State<Pressable> {
         onTapCancel: () => setState(() => down = false),
         onTapUp: (_) => setState(() => down = false),
         onTap: widget.onTap,
-        child: AnimatedScale(scale: down ? .97 : 1, duration: const Duration(milliseconds: 120), child: widget.child),
+        child: AnimatedScale(scale: down ? .965 : 1, duration: const Duration(milliseconds: 140), curve: Curves.easeOutCubic, child: widget.child),
       );
 }
 

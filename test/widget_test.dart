@@ -9,6 +9,7 @@ void main() {
     store.email = '';
     store.userName = '';
     store.dark = false;
+    store.customIcons = true;
     store.bookmarks.clear();
     store.seen.clear();
   });
@@ -60,7 +61,7 @@ void main() {
     // Open Profile -> Help
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
     await tester.tap(find.text('How it works'));
     await tester.pumpAndSettle();

@@ -38,6 +38,19 @@ const categoryIcons = <String, IconData>{
   'Other': Icons.inventory_2_outlined,
 };
 
+const categoryAssetIcons = <String, String>{
+  'ID card': 'id_card',
+  'Wallet': 'wallet',
+  'Keys': 'keys',
+  'Phone': 'phone',
+  'Electronics': 'electronics',
+  'Bag': 'bag',
+  'Books': 'books',
+  'Bottle': 'bottle',
+  'Clothing': 'clothing',
+  'Other': 'other',
+};
+
 const categoryTints = <String, Color>{
   'ID card': Color(0xFF3F7A63),
   'Wallet': Color(0xFF8A5A3B),
