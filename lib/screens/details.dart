@@ -111,18 +111,41 @@ class DetailsScreen extends StatelessWidget {
                 ],
                 flexibleSpace: FlexibleSpaceBar(
                   stretchModes: const [StretchMode.zoomBackground],
-                  background: Hero(
-                    tag: hero ?? 'item-${item.id}',
-                    child: item.photo != null
-                        ? Image.memory(item.photo!, fit: BoxFit.cover)
-                        : Container(
-                            decoration: BoxDecoration(
-                                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
-                              (categoryTints[item.category] ?? pine).withValues(alpha: .28),
-                              (categoryTints[item.category] ?? pine).withValues(alpha: .08),
-                            ])),
-                            child: Icon(categoryIcons[item.category], size: 110, color: categoryTints[item.category]),
-                          ),
+                  background: GestureDetector(
+                    onTap: item.photo == null
+                        ? null
+                        : () => showDialog<void>(
+                              context: context,
+                              builder: (c) => Dialog.fullscreen(
+                                backgroundColor: Colors.black,
+                                child: Stack(children: [
+                                  Center(child: InteractiveViewer(child: Image.memory(item.photo!, fit: BoxFit.contain))),
+                                  Positioned(
+                                    top: 16,
+                                    right: 16,
+                                    child: SafeArea(
+                                      child: IconButton.filledTonal(
+                                        onPressed: () => Navigator.pop(c),
+                                        icon: const Icon(Icons.close_rounded),
+                                      ),
+                                    ),
+                                  ),
+                                ]),
+                              ),
+                            ),
+                    child: Hero(
+                      tag: hero ?? 'item-${item.id}',
+                      child: item.photo != null
+                          ? Image.memory(item.photo!, fit: BoxFit.cover)
+                          : Container(
+                              decoration: BoxDecoration(
+                                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
+                                (categoryTints[item.category] ?? pine).withValues(alpha: .28),
+                                (categoryTints[item.category] ?? pine).withValues(alpha: .08),
+                              ])),
+                              child: Icon(categoryIcons[item.category], size: 110, color: categoryTints[item.category]),
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -209,7 +232,7 @@ class DetailsScreen extends StatelessWidget {
                               Expanded(child: Text(item.lost ? 'Finder\'s message' : 'Claim proof', style: heading(16))),
                             ]),
                             const SizedBox(height: 4),
-                            Text('From ${item.claimedBy}', style: type(13, 500, muted)),
+                            Text('From ${store.nameOf(item.claimedBy)} (${item.claimedBy})', style: type(13, 500, muted)),
                             if (item.question.isNotEmpty) ...[const SizedBox(height: 10), Text('Q: ${item.question}', style: type(14, 600, muted))],
                             const SizedBox(height: 6),
                             Text(s.data ?? '…', style: type(15, 500)),
@@ -239,6 +262,18 @@ class DetailsScreen extends StatelessWidget {
                       FilledButton.icon(onPressed: () => attempt(context, () => store.approve(item)), icon: const Icon(Icons.task_alt_rounded), label: const Text('Mark as returned')),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(onPressed: () => open(context, ReportScreen(editing: item)), icon: const Icon(Icons.edit_outlined), label: const Text('Edit report')),
+                    ],
+                    if (!owner && item.rejected == store.email && item.status == Status.available) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(color: brick.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
+                        child: Row(children: [
+                          Icon(Icons.info_outline_rounded, color: brick, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text('Your previous claim was not approved. You can submit a new claim with clearer proof.', style: type(13.5, 500, brick))),
+                        ]),
+                      ),
                     ],
                     if (!owner && item.status == Status.available)
                       FilledButton.icon(
@@ -399,7 +434,7 @@ class _ChatState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final i = widget.item;
-    final other = store.mine(i) ? i.claimedBy : i.who;
+    final other = store.mine(i) ? store.nameOf(i.claimedBy) : i.who;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,

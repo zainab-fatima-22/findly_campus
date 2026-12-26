@@ -73,7 +73,7 @@ int matchScore(Item a, Item b) {
   var s = 0.0;
   if (a.category == b.category) s += 40;
   if (a.location == b.location && a.location != 'Other') s += 20;
-  final words = (Item i) => '${i.name} ${i.details} ${i.place}'.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length > 2).toSet();
+  Set<String> words(Item i) => '${i.name} ${i.details} ${i.place}'.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length > 2).toSet();
   final wa = words(a), wb = words(b);
   if (wa.isNotEmpty && wb.isNotEmpty) s += 30 * wa.intersection(wb).length / (wa.length < wb.length ? wa.length : wb.length);
   final days = a.date.difference(b.date).inDays.abs();
@@ -87,7 +87,7 @@ class Award {
 }
 
 class Store extends ChangeNotifier {
-  bool cloud = false, dark = false;
+  bool cloud = false, dark = false, claimAlerts = true, matchAlerts = true;
   String email = '', userName = '';
   List<Item> items = _seed();
   final _users = <String, (String, String)>{
@@ -96,8 +96,15 @@ class Store extends ChangeNotifier {
     'ali@cust.pk': ('Ali Raza', '123456'),
     'hira@cust.pk': ('Hira Khan', '123456'),
   };
-  final _claims = <String, String>{};
-  final chats = <String, List<Message>>{};
+  final _claims = <String, String>{
+    '3': 'There are 2 silver keys on the ring with a green rubber fob.',
+  };
+  final chats = <String, List<Message>>{
+    '3': [
+      Message('ali@cust.pk', 'Hi! I think those are my bike keys — 2 keys on one ring with the green fob.', DateTime.now().subtract(const Duration(hours: 2))),
+      Message('demo@cust.pk', 'Hey Ali, sounds right! Want to meet at the Library desk at 3 PM?', DateTime.now().subtract(const Duration(hours: 1, minutes: 35))),
+    ],
+  };
   final bookmarks = <String>{};
   final seen = <String>{};
   StreamSubscription? _feed, _userSub;
@@ -111,7 +118,7 @@ class Store extends ChangeNotifier {
     return [
       Item('Student ID card', 'ID card', 'First floor, near the printers', 'Card in a clear holder with a blue lanyard.', d(0, 3), lost: false, id: '1', owner: 'ali@cust.pk', ownerName: 'Ali Raza', location: 'Library', question: 'What colour is the lanyard?', created: d(0, 3)),
       Item('Brown leather wallet', 'Wallet', 'Near the tea counter', 'Has a small stitched logo and a metro card inside.', d(1), lost: true, id: '2', owner: 'hira@cust.pk', ownerName: 'Hira Khan', location: 'Cafeteria', reward: 500, urgent: true, created: d(1)),
-      Item('Keys with green fob', 'Keys', 'Bike stand row 2', 'Two keys on one ring, green rubber fob.', d(2), lost: false, id: '3', owner: 'demo@cust.pk', ownerName: 'Demo Student', location: 'Parking', question: 'How many keys are on the ring?', created: d(2)),
+      Item('Keys with green fob', 'Keys', 'Bike stand row 2', 'Two keys on one ring, green rubber fob.', d(2), lost: false, id: '3', owner: 'demo@cust.pk', ownerName: 'Demo Student', location: 'Parking', question: 'How many keys are on the ring?', status: Status.claimed, claimedBy: 'ali@cust.pk', claimedAt: d(0, 2), created: d(2)),
       Item('Black AirPods case', 'Electronics', 'Lab 3, back row', 'Matte black case, small scratch on the lid.', d(0, 6), lost: true, id: '4', owner: 'ali@cust.pk', ownerName: 'Ali Raza', location: 'Labs', reward: 1000, created: d(0, 6)),
       Item('Wireless earbuds case', 'Electronics', 'Computer lab', 'Found a black earbuds case on a desk.', d(0, 2), lost: false, id: '5', owner: 'hira@cust.pk', ownerName: 'Hira Khan', location: 'Labs', question: 'Any marks on the case?', created: d(0, 2)),
       Item('Calculus textbook', 'Books', 'Room B-12', 'Thomas Calculus, name written on first page.', d(3), lost: true, id: '6', owner: 'demo@cust.pk', ownerName: 'Demo Student', location: 'Block B', created: d(3)),
@@ -124,6 +131,16 @@ class Store extends ChangeNotifier {
 
   bool get admin => email == adminEmail;
   bool mine(Item i) => i.owner == email;
+  String nameOf(String mail) {
+    if (mail.isEmpty) return '';
+    if (mail == email && userName.isNotEmpty) return userName;
+    final u = _users[mail];
+    if (u != null) return u.$1;
+    for (final i in items) {
+      if (i.owner == mail && i.ownerName.isNotEmpty) return i.ownerName;
+    }
+    return mail.split('@').first;
+  }
   FirebaseFirestore get _db => FirebaseFirestore.instance;
   CollectionReference<Map<String, dynamic>> get _items => _db.collection('items');
   DocumentReference<Map<String, dynamic>> _claim(Item i) => _db.collection('claims').doc(i.id);
@@ -131,6 +148,32 @@ class Store extends ChangeNotifier {
   void toggleDark() {
     dark = !dark;
     notifyListeners();
+  }
+
+  void toggleClaimAlerts(bool v) {
+    claimAlerts = v;
+    notifyListeners();
+    if (cloud && email.isNotEmpty) {
+      _db.collection('users').doc(email).set({'claimAlerts': v}, SetOptions(merge: true));
+    }
+  }
+
+  void toggleMatchAlerts(bool v) {
+    matchAlerts = v;
+    notifyListeners();
+    if (cloud && email.isNotEmpty) {
+      _db.collection('users').doc(email).set({'matchAlerts': v}, SetOptions(merge: true));
+    }
+  }
+
+  void markSeen(String key) {
+    if (seen.add(key)) notifyListeners();
+  }
+
+  void markAllSeen(Iterable<String> keys) {
+    final before = seen.length;
+    seen.addAll(keys);
+    if (seen.length != before) notifyListeners();
   }
 
   // ---------- gamification ----------
@@ -285,9 +328,12 @@ class Store extends ChangeNotifier {
       notifyListeners();
     });
     _userSub = _db.collection('users').doc(email).snapshots().listen((s) {
+      final d = s.data();
       bookmarks
         ..clear()
-        ..addAll(List<String>.from(s.data()?['bookmarks'] ?? const []));
+        ..addAll(List<String>.from(d?['bookmarks'] ?? const []));
+      if (d?['claimAlerts'] is bool) claimAlerts = d!['claimAlerts'] as bool;
+      if (d?['matchAlerts'] is bool) matchAlerts = d!['matchAlerts'] as bool;
       notifyListeners();
     }, onError: (_) {});
   }

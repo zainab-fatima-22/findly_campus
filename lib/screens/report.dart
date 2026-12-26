@@ -6,18 +6,27 @@ import '../theme.dart';
 import '../widgets.dart';
 
 class ReportScreen extends StatelessWidget {
-  const ReportScreen({super.key, this.editing});
+  const ReportScreen({super.key, this.editing, this.initialLost, this.initialLocation});
   final Item? editing;
+  final bool? initialLost;
+  final String? initialLocation;
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(editing == null ? 'New report' : 'Edit report')),
-        body: ReportForm(editing: editing, onDone: () => Navigator.pop(context, true)),
+        body: ReportForm(
+          editing: editing,
+          initialLost: initialLost,
+          initialLocation: initialLocation,
+          onDone: () => Navigator.pop(context, true),
+        ),
       );
 }
 
 class ReportForm extends StatefulWidget {
-  const ReportForm({super.key, required this.onDone, this.editing});
+  const ReportForm({super.key, required this.onDone, this.editing, this.initialLost, this.initialLocation});
   final Item? editing;
+  final bool? initialLost;
+  final String? initialLocation;
   final VoidCallback onDone;
   @override
   State<ReportForm> createState() => _ReportState();
@@ -36,7 +45,11 @@ class _ReportState extends State<ReportForm> {
   void initState() {
     super.initState();
     final item = widget.editing;
-    if (item == null) return;
+    if (item == null) {
+      if (widget.initialLost != null) side = widget.initialLost! ? 'Lost' : 'Found';
+      if (widget.initialLocation != null && locations.contains(widget.initialLocation)) location = widget.initialLocation!;
+      return;
+    }
     name.text = item.name;
     place.text = item.place;
     details.text = item.details;

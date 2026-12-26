@@ -3,6 +3,7 @@ import '../data.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'account.dart';
+import 'details.dart';
 import 'extras.dart';
 import 'onboarding.dart';
 import 'report.dart';
@@ -18,7 +19,8 @@ class _ShellState extends State<Shell> {
   // home
   String side = 'All';
   // search
-  String category = 'All', location = 'All', status = 'Open', sort = 'Newest', query = '';
+  String category = 'All', location = 'All', status = 'Open', sort = 'Newest', searchSide = 'All', query = '';
+  bool urgentOnly = false, rewardOnly = false;
   final searchCtl = TextEditingController();
   // activity
   String activity = 'Posted';
@@ -34,7 +36,7 @@ class _ShellState extends State<Shell> {
     return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
   }
 
-  void openReport() => open(context, const ReportScreen()).then((posted) {
+  void openReport({bool? lost}) => open(context, ReportScreen(initialLost: lost)).then((posted) {
         if (posted == true && mounted) setState(() => tab = 2);
       });
 
@@ -58,8 +60,8 @@ class _ShellState extends State<Shell> {
       );
 
   List<Widget> home() {
-    final open = store.items.where((i) => i.status != Status.returned);
-    final lost = open.where((i) => i.lost).length, found = open.where((i) => !i.lost).length;
+    final activeItems = store.items.where((i) => i.status != Status.returned);
+    final lost = activeItems.where((i) => i.lost).length, found = activeItems.where((i) => !i.lost).length;
     final returned = store.items.where((i) => i.status == Status.returned).length;
     final feed = store.items.where((i) => side == 'All' || i.lost == (side == 'Lost')).toList();
     final recent = store.items.where((i) => !i.lost && i.status == Status.available).take(8).toList();
@@ -103,9 +105,9 @@ class _ShellState extends State<Shell> {
       FadeIn(
         index: 1,
         child: Row(children: [
-          Expanded(child: quick('I lost something', Icons.sentiment_dissatisfied_outlined, brick, openReport)),
+          Expanded(child: quick('I lost something', Icons.sentiment_dissatisfied_outlined, brick, () => openReport(lost: true))),
           const SizedBox(width: 12),
-          Expanded(child: quick('I found something', Icons.volunteer_activism_outlined, pine, openReport)),
+          Expanded(child: quick('I found something', Icons.volunteer_activism_outlined, pine, () => openReport(lost: false))),
         ]),
       ),
       if (matches.isNotEmpty) ...[
@@ -208,10 +210,14 @@ class _ShellState extends State<Shell> {
   List<Widget> search() {
     final q = query.toLowerCase().trim();
     final list = store.items.where((i) {
+      if (searchSide == 'Lost' && !i.lost) return false;
+      if (searchSide == 'Found' && i.lost) return false;
       if (category != 'All' && i.category != category) return false;
       if (location != 'All' && i.location != location) return false;
       if (status == 'Open' && i.status == Status.returned) return false;
       if (status == 'Returned' && i.status != Status.returned) return false;
+      if (urgentOnly && !i.urgent) return false;
+      if (rewardOnly && i.reward <= 0) return false;
       return q.isEmpty || '${i.name} ${i.category} ${i.place} ${i.location} ${i.details}'.toLowerCase().contains(q);
     }).toList();
     list.sort((a, b) => switch (sort) {
@@ -219,7 +225,11 @@ class _ShellState extends State<Shell> {
           'Reward' => b.reward.compareTo(a.reward),
           _ => b.date.compareTo(a.date),
         });
-    final active = [category, location].where((x) => x != 'All').length + (status != 'Open' ? 1 : 0) + (sort != 'Newest' ? 1 : 0);
+    final active = [category, location, searchSide].where((x) => x != 'All').length +
+        (status != 'Open' ? 1 : 0) +
+        (sort != 'Newest' ? 1 : 0) +
+        (urgentOnly ? 1 : 0) +
+        (rewardOnly ? 1 : 0);
     return [
       Row(children: [
         Expanded(
@@ -285,9 +295,20 @@ class _ShellState extends State<Shell> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text('Filters', style: heading(24))),
-                    TextButton(onPressed: () => pick(() { category = location = 'All'; status = 'Open'; sort = 'Newest'; }), child: const Text('Reset')),
+                    TextButton(
+                        onPressed: () => pick(() {
+                              category = location = searchSide = 'All';
+                              status = 'Open';
+                              sort = 'Newest';
+                              urgentOnly = rewardOnly = false;
+                            }),
+                        child: const Text('Reset')),
                   ]),
                   const SizedBox(height: 12),
+                  Text('Report type', style: type(14, 700, muted)),
+                  const SizedBox(height: 8),
+                  chips(const ['All', 'Lost', 'Found'], searchSide, (v) => pick(() => searchSide = v)),
+                  const SizedBox(height: 18),
                   Text('Sort by', style: type(14, 700, muted)),
                   const SizedBox(height: 8),
                   chips(const ['Newest', 'Oldest', 'Reward'], sort, (v) => pick(() => sort = v)),
@@ -299,7 +320,22 @@ class _ShellState extends State<Shell> {
                   Text('Location', style: type(14, 700, muted)),
                   const SizedBox(height: 8),
                   chips(['All', ...locations], location, (v) => pick(() => location = v)),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 14),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: urgentOnly,
+                    onChanged: (v) => pick(() => urgentOnly = v),
+                    title: Text('Urgent reports only', style: type(15, 600)),
+                    secondary: Icon(Icons.bolt_rounded, color: brick),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: rewardOnly,
+                    onChanged: (v) => pick(() => rewardOnly = v),
+                    title: Text('With reward only', style: type(15, 600)),
+                    secondary: const Icon(Icons.card_giftcard_rounded, color: ochre),
+                  ),
+                  const SizedBox(height: 18),
                   FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Show results')),
                 ]),
               ),
@@ -313,11 +349,54 @@ class _ShellState extends State<Shell> {
     final posted = store.items.where(store.mine).toList();
     final claims = store.items.where((i) => i.claimedBy == store.email || i.rejected == store.email).toList();
     final saved = store.items.where((i) => store.bookmarks.contains(i.id)).toList();
+    final chatItems = store.items.where(store.canChat).toList();
     final list = switch (activity) { 'Claims' => claims, 'Saved' => saved, _ => posted };
     final pending = posted.where((i) => i.status == Status.claimed).length;
     return [
-      Segmented(const ['Posted', 'Claims', 'Saved'], activity, (v) => setState(() => activity = v)),
+      Segmented(const ['Posted', 'Claims', 'Chats', 'Saved'], activity, (v) => setState(() => activity = v)),
       const SizedBox(height: 16),
+      if (activity == 'Chats') ...[
+        if (chatItems.isEmpty)
+          empty('chat_empty', 'No conversations yet', 'Chats open automatically once an item is claimed.')
+        else
+          for (final (n, i) in chatItems.indexed) ...[
+            FadeIn(
+              index: n,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Panel(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () => open(context, ChatScreen(i)),
+                  child: Row(children: [
+                    thumb(i, 58, radius: 14),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(child: Text(store.mine(i) ? store.nameOf(i.claimedBy) : i.who, maxLines: 1, overflow: TextOverflow.ellipsis, style: heading(16))),
+                          Text(
+                            store.chats[i.id]?.isNotEmpty == true ? ago(store.chats[i.id]!.last.at) : ago(i.claimedAt ?? i.created),
+                            style: type(12, 500, muted),
+                          ),
+                        ]),
+                        Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(13, 600, pine)),
+                        const SizedBox(height: 3),
+                        Text(
+                          store.chats[i.id]?.isNotEmpty == true ? store.chats[i.id]!.last.text : 'Tap to coordinate campus handover…',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: type(13.5, 400, muted),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(Icons.chevron_right_rounded, color: muted),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+      ] else ...[
       if (activity == 'Posted' && pending > 0)
         FadeIn(
           child: Container(
@@ -345,6 +424,7 @@ class _ShellState extends State<Shell> {
           _ => empty('no_reports', 'No reports yet', 'Lost or found something? Tap + to post it.'),
         },
       for (final (n, i) in list.indexed) ItemCard(i, index: n),
+      ],
     ];
   }
 
@@ -416,6 +496,7 @@ class _ShellState extends State<Shell> {
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
         child: Column(children: [
           tile(Icons.emoji_events_outlined, 'Leaderboard', sub: 'See the campus heroes', color: ochre, onTap: () => open(context, const LeaderboardScreen())),
+          tile(Icons.chat_bubble_outline_rounded, 'Messages', sub: '${store.items.where(store.canChat).length} active handover chat${store.items.where(store.canChat).length == 1 ? '' : 's'}', onTap: () => setState(() { tab = 2; activity = 'Chats'; })),
           tile(Icons.bookmark_outline_rounded, 'Saved items', sub: '${store.bookmarks.length} saved', onTap: () => setState(() { tab = 2; activity = 'Saved'; })),
           tile(Icons.map_outlined, 'Campus map', sub: 'Browse items by location', onTap: () => open(context, const LocationsScreen())),
           tile(store.dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined, 'Dark mode',

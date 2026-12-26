@@ -12,7 +12,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsState extends State<SettingsScreen> {
   final nameForm = GlobalKey<FormState>(), passForm = GlobalKey<FormState>();
   final name = TextEditingController(text: store.userName), old = TextEditingController(), fresh = TextEditingController();
-  bool notify = true, matchAlerts = true;
 
   @override
   void dispose() {
@@ -63,11 +62,14 @@ class _SettingsState extends State<SettingsScreen> {
           const SizedBox(height: 14),
           Panel(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(children: [
-              SwitchListTile(value: store.dark, onChanged: (_) => setState(store.toggleDark), title: Text('Dark mode', style: type(15, 600)), secondary: Icon(Icons.dark_mode_outlined, color: pine)),
-              SwitchListTile(value: notify, onChanged: (v) => setState(() => notify = v), title: Text('Claim notifications', style: type(15, 600)), secondary: Icon(Icons.notifications_outlined, color: pine)),
-              SwitchListTile(value: matchAlerts, onChanged: (v) => setState(() => matchAlerts = v), title: Text('Smart match alerts', style: type(15, 600)), secondary: Icon(Icons.auto_awesome_outlined, color: pine)),
-            ]),
+            child: ListenableBuilder(
+              listenable: store,
+              builder: (_, __) => Column(children: [
+                SwitchListTile(value: store.dark, onChanged: (_) => store.toggleDark(), title: Text('Dark mode', style: type(15, 600)), secondary: Icon(Icons.dark_mode_outlined, color: pine)),
+                SwitchListTile(value: store.claimAlerts, onChanged: store.toggleClaimAlerts, title: Text('Claim notifications', style: type(15, 600)), secondary: Icon(Icons.notifications_outlined, color: pine)),
+                SwitchListTile(value: store.matchAlerts, onChanged: store.toggleMatchAlerts, title: Text('Smart match alerts', style: type(15, 600)), secondary: Icon(Icons.auto_awesome_outlined, color: pine)),
+              ]),
+            ),
           ),
         ]),
       );
