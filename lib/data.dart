@@ -300,6 +300,7 @@ class Store extends ChangeNotifier {
     _feed?.cancel();
     _userSub?.cancel();
     items = [];
+    chats.clear();
     loading = true;
     feedError = null;
     _feed = _items.orderBy('date', descending: true).snapshots().listen((snap) {
@@ -358,6 +359,10 @@ class Store extends ChangeNotifier {
     email = userName = '';
     bookmarks.clear();
     seen.clear();
+    if (cloud) {
+      items = [];
+      chats.clear();
+    }
   }
 
   // ---------- items ----------
