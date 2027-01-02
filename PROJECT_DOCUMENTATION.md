@@ -78,27 +78,37 @@
 | :---: | :---: | :---: |
 | ![Home](docs/screenshots/03_home.png) | ![Home Feed](docs/screenshots/04_home_feed.png) | ![Dark Mode](docs/screenshots/17_dark_mode.png) |
 
-### Search, Reporting & Item Details
-| Search & Photo Search | New Report Form | Item Details |
-| :---: | :---: | :---: |
-| ![Search](docs/screenshots/05_search.png) | ![New Report](docs/screenshots/06_new_report.png) | ![Item Details](docs/screenshots/13_item_details.png) |
-
-### Activity, Claims & Real-Time Handover Chat
-| Activity (Pending Claim) | Chats Inbox | Handover Chat |
-| :---: | :---: | :---: |
-| ![Activity Posted](docs/screenshots/07_activity_posted.png) | ![Chats Inbox](docs/screenshots/14_chats_inbox.png) | ![Handover Chat](docs/screenshots/15_handover_chat.png) |
-
-### Campus Map, Leaderboard, Profile & Admin Dashboard
-| Campus Map | Campus Leaderboard | Profile & Preferences | Admin Dashboard |
+### Search, Filters, Photo Search & Reporting
+| Search & Categories | Search Filter Sheet | Search by Photo | New Report Form |
 | :---: | :---: | :---: | :---: |
-| ![Campus Map](docs/screenshots/11_campus_map.png) | ![Leaderboard](docs/screenshots/10_leaderboard.png) | ![Profile](docs/screenshots/12_profile_settings.png) | ![Admin Dashboard](docs/screenshots/16_admin_dashboard.png) |
+| ![Search](docs/screenshots/05_search.png) | ![Filters](docs/screenshots/19_search_filters.png) | ![Photo Search](docs/screenshots/20_photo_search.png) | ![New Report](docs/screenshots/06_new_report.png) |
+
+### Item Details, Smart Matches & Claim Verification
+| Item Details | Timeline & 81% Smart Match | Claim Verification Q&A |
+| :---: | :---: | :---: |
+| ![Item Details](docs/screenshots/13_item_details.png) | ![Matches](docs/screenshots/21_claim_screen.png) | ![Claim Request](docs/screenshots/24_claim_screen.png) |
+
+### Activity, Notifications & Real-Time Handover Chat
+| Activity (Pending Claim) | Notifications | Chats Inbox | Handover Chat |
+| :---: | :---: | :---: | :---: |
+| ![Activity Posted](docs/screenshots/07_activity_posted.png) | ![Notifications](docs/screenshots/18_notifications.png) | ![Chats Inbox](docs/screenshots/14_chats_inbox.png) | ![Handover Chat](docs/screenshots/15_handover_chat.png) |
+
+### Campus Map, Leaderboard, Profile, Settings, Help & Admin
+| Campus Map | Campus Leaderboard | Profile & Toggles |
+| :---: | :---: | :---: |
+| ![Campus Map](docs/screenshots/11_campus_map.png) | ![Leaderboard](docs/screenshots/10_leaderboard.png) | ![Profile](docs/screenshots/12_profile_settings.png) |
+
+| Account Settings | How It Works & FAQ | Admin Dashboard |
+| :---: | :---: | :---: |
+| ![Account Settings](docs/screenshots/22_account_settings.png) | ![How It Works](docs/screenshots/23_help_screen.png) | ![Admin Dashboard](docs/screenshots/16_admin_dashboard.png) |
 
 ---
 
-## 5. Testing Summary
+## 5. Testing & Security Verification Summary
 
 Detailed test logs are recorded in [TESTING.md](TESTING.md):
 - **Flutter Static Analysis (`flutter analyze`)**: **0 issues**
-- **Automated Widget Tests (`flutter test`)**: **3 / 3 passed**
-- **Live Firebase Auth & Firestore Security Rules E2E**: **12 / 12 passed** (including negative security tests verifying `403 Permission Denied` on unauthenticated reads, cross-user private profile reads, and non-owner deletes)
-- **Physical Android Device Testing**: Installed and verified release APK (`59.9 MB`) end-to-end on **Infinix X6853 (Android 16, API 36)** connected live to Firebase `findly-campus-8ccd0`.
+- **Automated Widget & Unit Edge-Case Tests (`flutter test`)**: **6 / 6 passed** (including invalid email/short password rejection, empty report form rejection, smart match boundary checks, and chat permission enforcement)
+- **Live Firebase Auth & Firestore Functional E2E**: **12 / 12 passed**
+- **Live Firebase Security & Abuse-Prevention Stress Tests**: **9 / 9 passed** (weak password, wrong password, duplicate email, owner forging, pre-set `returned` karma farming, hijacking an already-claimed item, third-party claim proof leak, third-party chat read/write, and message sender spoofing — all cleanly blocked)
+- **Physical Android Device Testing**: Installed and visually verified **100% of screens (20+ views)** on **Infinix X6853 (Android 16, API 36)** running the release APK (`59.9 MB`) connected live to Firebase `findly-campus-8ccd0`.

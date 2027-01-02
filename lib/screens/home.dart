@@ -207,16 +207,16 @@ class _ShellState extends State<Shell> {
   Widget quick(String text, bool lost, Color color, VoidCallback onTap) => Pressable(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(22), boxShadow: softShadow, border: store.dark ? Border.all(color: line) : null),
           child: Row(children: [
             Container(
-              padding: EdgeInsets.all(store.customIcons ? 7 : 10),
+              padding: EdgeInsets.all(store.customIcons ? 6 : 9),
               decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
-              child: actionGlyph(lost, size: store.customIcons ? 30 : 22, color: color),
+              child: actionGlyph(lost, size: store.customIcons ? 28 : 22, color: color),
             ),
-            const SizedBox(width: 10),
-            Expanded(child: Text(text, style: type(14, 650))),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: type(13.5, 650))),
           ]),
         ),
       );
