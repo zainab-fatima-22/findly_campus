@@ -26,3 +26,4 @@ Photos are stored compressed inside Firestore, so Cloud Storage is not needed.
 Developed by Zainab Fatima 💖
 
 12-29-2026
+1-2-2027
