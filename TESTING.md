@@ -58,4 +58,23 @@ Executed directly against the live Firebase project (`findly-campus-8ccd0`) usin
 
 ## 4. Physical Device Testing & Screenshots
 
-*Ready for live Android phone testing and screenshot capture once device is connected via USB.*
+Tested live on **Infinix X6853 (Android 16, API 36, 1080×2436)** running the signed release APK (`build/app/outputs/flutter-apk/app-release.apk`, 59.9 MB) connected to production Firebase (`findly-campus-8ccd0`):
+
+| Screen / Flow Verified | Result | Screenshot |
+| :--- | :---: | :--- |
+| Onboarding walkthrough | **PASS** | `docs/screenshots/01_onboarding.png` |
+| Firebase Email/Password Login | **PASS** | `docs/screenshots/02_login.png` |
+| Home hero banner, live stats & custom icons | **PASS** | `docs/screenshots/03_home.png` |
+| Campus feed & recently found carousel | **PASS** | `docs/screenshots/04_home_feed.png` |
+| Search, filters & custom category chips | **PASS** | `docs/screenshots/05_search.png` |
+| New report form (transparent art + categories) | **PASS** | `docs/screenshots/06_new_report.png` |
+| Activity tab & pending claim notification banner | **PASS** | `docs/screenshots/07_activity_posted.png` |
+| Campus Leaderboard podium & karma rankings | **PASS** | `docs/screenshots/10_leaderboard.png` |
+| Campus Map & live zone counts | **PASS** | `docs/screenshots/11_campus_map.png` |
+| Profile, Dark Mode & Custom Icons toggles | **PASS** | `docs/screenshots/12_profile_settings.png` |
+| Item Details (spacing, aligned cards, claim status) | **PASS** | `docs/screenshots/13_item_details.png` |
+| Chats Inbox & real-time Firestore handover chat | **PASS** | `docs/screenshots/14_chats_inbox.png`, `docs/screenshots/15_handover_chat.png` |
+| Admin Dashboard (return rate, category chart, hotspots) | **PASS** | `docs/screenshots/16_admin_dashboard.png` |
+| Dark Mode theme rendering | **PASS** | `docs/screenshots/17_dark_mode.png` |
+
+Full formatted project documentation with embedded screenshots is available in [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md).
